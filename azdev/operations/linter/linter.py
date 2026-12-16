@@ -496,7 +496,7 @@ class LinterManager:
         self._command_loader = command_loader
         self._help_file_entries = help_file_entries
         self._exit_code = 0
-        self._ci = use_ci_exclusions if use_ci_exclusions is not None else os.environ.get('CI', False)
+        self._ci = use_ci_exclusions if use_ci_exclusions is not None else os.environ.get('CI', '')
         self._violiations = {}
         self._update_global_exclusion = update_global_exclusion
 
