@@ -7,7 +7,10 @@
 
 import unittest
 import os
+from unittest.mock import patch
+from deepdiff import DeepDiff
 from azure_cli_diff_tool import meta_diff
+from azure_cli_diff_tool.meta_change_detect import MetaChangeDetect
 from azure_cli_diff_tool.utils import get_command_tree, extract_cmd_name, extract_cmd_property, extract_para_info, \
     extract_subgroup_name, extract_subgroup_deprecate_property, expand_deprecate_obj, extract_subgroup_property
 TEST_DIR = os.path.abspath(os.path.join(os.path.abspath(__file__), '..'))
@@ -206,6 +209,30 @@ class CLIDiffToolTestCase(unittest.TestCase):
                     found = True
                     break
             self.assertTrue(found, "target message not found")
+
+    def test_nan_parameter_defaults(self):
+        def metadata(prop, price, fee):
+            parameters = [
+                {"name": "spot_max_price", "options": ["--spot-max-price"], prop: price},
+                {"name": "fee", "options": ["--fee"], prop: fee},
+            ]
+            return {"module_name": "aks", "commands": {"create": {"parameters": parameters}}}
+
+        for prop in ("default", "aaz_default"):
+            for old, new, expected in [
+                (float("nan"), float("nan"), ["fee"]),
+                (float("nan"), -1.0, ["spot_max_price", "fee"]),
+                (-1.0, float("nan"), ["spot_max_price", "fee"]),
+                (float("nan"), float("inf"), ["spot_max_price", "fee"]),
+            ]:
+                with self.subTest(prop=prop, old=old, new=new):
+                    before = metadata(prop, old, 1.0)
+                    after = metadata(prop, new, None)
+                    with patch.object(MetaChangeDetect, "__get_meta_change_whitelist__"):
+                        detector = MetaChangeDetect(DeepDiff(before, after), before, after)
+                    detector.check_deep_diffs()
+                    self.assertCountEqual([change.para_name for change in detector.diff_objs], expected)
+                    self.assertTrue(all(change.is_break for change in detector.diff_objs))
 
 
 if __name__ == '__main__':
