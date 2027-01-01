@@ -5,6 +5,7 @@
 # -----------------------------------------------------------------------------
 
 import logging
+import math
 import re
 import requests
 import os.path
@@ -285,7 +286,9 @@ class MetaChangeDetect:
         return None
 
     def __process_parameter_value_update(self, cmd_name, prop, base_para_obj, base_val, cmp_val):
-        if base_val == cmp_val:
+        if base_val == cmp_val or (
+                isinstance(base_val, float) and isinstance(cmp_val, float)
+                and math.isnan(base_val) and math.isnan(cmp_val)):
             return
         if prop == "options_deprecate_info":
             diff_obj = ParaPropUpdate(cmd_name, base_para_obj["name"], prop, False, DiffLevel.INFO,

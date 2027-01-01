@@ -4,6 +4,7 @@ Release History
 ===============
 0.1.3
 ++++++
+* `meta-diff`: skip unchanged NaN values in `default` and `aaz_default` while still reporting changes to other parameters. (#567)
 * `meta-diff`: compare `aaz_sub_args`. A removed field, a field that becomes required or loses an option, and a new required field under an existing parent are breaking changes. Enum value and type changes are warnings. Metadata without `aaz_sub_args` is not compared.
 
 0.1.2
